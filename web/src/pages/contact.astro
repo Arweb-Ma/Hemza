@@ -1,0 +1,119 @@
+---
+import Breadcrumb from '@/components/Breadcrumb.astro';
+import { SITE } from '@/config/site';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { breadcrumbJsonLd } from '@/lib/seo';
+
+const crumbs = [{ label: 'Accueil', href: '/' }, { label: 'Contact' }];
+const email = SITE.contactEmail;
+const mail = (subject: string) => `mailto:${email}?subject=${encodeURIComponent(subject)}`;
+const contactJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'ContactPage',
+  name: `Contacter ${SITE.name}`,
+  url: new URL('/contact/', Astro.site).href,
+  mainEntity: {
+    '@type': 'Organization',
+    name: SITE.name,
+    url: Astro.site?.href,
+    email,
+    ...(SITE.telegramUrl ? { sameAs: [SITE.telegramUrl] } : {}),
+  },
+};
+---
+
+<BaseLayout
+  title="Contact"
+  description={`Une question, un prix qui a changé ou une marque à ajouter ? Écrivez à l'équipe ${SITE.name}.`}
+  structuredData={[breadcrumbJsonLd(crumbs, Astro.site, Astro.url.pathname), contactJsonLd]}
+>
+  <div class="container page">
+    <Breadcrumb items={crumbs} />
+    <h1 class="display">Contactez-nous</h1>
+    <p class="lead">
+      Une question, une remarque ou une idée ? Écrivez-nous, on lit tous les messages.
+    </p>
+    <div class="options">
+      <section>
+        <h2>Un prix n'est plus juste</h2>
+        <p>
+          Les prix sont relevés plusieurs fois par jour, mais une boutique peut les changer entre
+          deux relevés. Envoyez-nous le lien de la promo et on vérifie.
+        </p>
+        <a class="button" href={mail('Prix à vérifier')}>
+          Signaler un prix
+        </a>
+      </section>
+      <section>
+        <h2>Une marque à ajouter</h2>
+        <p>Une enseigne vendue au Maroc manque à la liste ? Dites-nous laquelle.</p>
+        <a class="button" href={mail('Marque à ajouter')}>
+          Proposer une marque
+        </a>
+      </section>
+      <section>
+        <h2>Vous êtes une marque ou un média</h2>
+        <p>Partenariat, correction d'informations, presse : écrivez-nous directement.</p>
+        <a class="button" href={mail('Partenariat / presse')}>
+          Nous écrire
+        </a>
+      </section>
+    </div>
+    <p class="direct">
+      E-mail : <a href={`mailto:${email}`}>{email}</a>
+      {SITE.telegramUrl && (
+        <>
+          {' '}
+          · Telegram :{' '}
+          <a href={SITE.telegramUrl} rel="noopener">
+            {SITE.telegramUrl.replace('https://', '')}
+          </a>
+        </>
+      )}
+    </p>
+  </div>
+</BaseLayout>
+
+<style>
+  .page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+    padding-top: var(--space-5);
+  }
+  h1 {
+    font-size: var(--text-xl);
+  }
+  .lead {
+    max-width: 60ch;
+    color: var(--color-muted);
+  }
+  .options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: var(--space-4);
+  }
+  section {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+    padding: var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-card);
+  }
+  h2 {
+    font-size: var(--text-md);
+  }
+  section p {
+    flex: 1;
+    font-size: var(--text-sm);
+    color: var(--color-muted);
+  }
+  .direct {
+    font-size: var(--text-sm);
+    color: var(--color-muted);
+    overflow-wrap: anywhere;
+  }
+</style>

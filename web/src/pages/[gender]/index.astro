@@ -6,7 +6,8 @@ import DealListing from '@/components/DealListing.astro';
 import { SECTIONS, SECTION_LABEL, type Section } from '@/config/site';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { getDealFeed } from '@/lib/data';
-import { categoriesIn, filterDeals } from '@/lib/deals';
+import { categoriesIn } from '@/lib/deals';
+import { listing } from '@/lib/listings';
 import { breadcrumbJsonLd } from '@/lib/seo';
 
 export const getStaticPaths = (() =>
@@ -15,7 +16,7 @@ export const getStaticPaths = (() =>
 const section = Astro.params.gender as Section;
 const label = SECTION_LABEL[section];
 const { deals: allDeals, generatedAt } = await getDealFeed();
-const deals = filterDeals(allDeals, { section });
+const deals = listing(allDeals, section);
 const crumbs = [{ label: 'Accueil', href: '/' }, { label }];
 ---
 
@@ -28,7 +29,12 @@ const crumbs = [{ label: 'Accueil', href: '/' }, { label }];
     <Breadcrumb items={crumbs} />
     <h1 class="display">Promos mode {label.toLowerCase()}</h1>
     <CategoryChips section={section} categories={categoriesIn(deals)} />
-    <DealListing deals={deals} updatedAt={generatedAt} heading={`Promos ${label.toLowerCase()}`} />
+    <DealListing
+      deals={deals}
+      listingKey={section}
+      updatedAt={generatedAt}
+      heading={`Promos ${label.toLowerCase()}`}
+    />
   </div>
 </BaseLayout>
 

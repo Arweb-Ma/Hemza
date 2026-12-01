@@ -1,4 +1,6 @@
 User-agent: *
 Allow: /
+# Card fragments loaded by the listings while scrolling: not pages of their own.
+Disallow: /cartes/
 
 Sitemap: https://reeklam.ma/sitemap-index.xml

@@ -4,10 +4,17 @@ import Breadcrumb from '@/components/Breadcrumb.astro';
 import DealCard from '@/components/DealCard.astro';
 import GarmentArt from '@/components/GarmentArt.astro';
 import Sparkline from '@/components/Sparkline.astro';
-import { CATEGORY_LABEL, SECTION_LABEL, type Section } from '@/config/site';
+import {
+  CATEGORY_LABEL,
+  SECTION_LABEL,
+  SEPARATE_CATEGORIES,
+  type Category,
+  type Section,
+} from '@/config/site';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { getDealFeed } from '@/lib/data';
-import { collapseModels, modelKey, scoreLevel } from '@/lib/deals';
+import { collapseModels, modelKey, scoreLevel, storeSlug } from '@/lib/deals';
+import { imageSrc } from '@/lib/images';
 import { formatMad, timeAgo } from '@/lib/format';
 import { breadcrumbJsonLd } from '@/lib/seo';
 
@@ -22,10 +29,7 @@ export const getStaticPaths = (async () => {
       models: deals.filter((other) => other.id !== deal.id && modelKey(other) === modelKey(deal)),
       related: collapseModels(
         deals.filter(
-          (other) =>
-            other.tier === deal.tier &&
-            other.category === deal.category &&
-            modelKey(other) !== modelKey(deal),
+          (other) => other.category === deal.category && modelKey(other) !== modelKey(deal),
         ),
       ).slice(0, 4),
     },
@@ -37,19 +41,20 @@ const { deal, models, related, isDemo } = Astro.props;
 
 const section: Section = deal.gender === 'unisexe' ? 'femme' : deal.gender;
 const categoryLabel = CATEGORY_LABEL[deal.category];
-const crumbs =
-  deal.tier === 'boutique'
-    ? [
-        { label: 'Accueil', href: '/' },
-        { label: 'Boutiques', href: '/boutiques/' },
-        { label: deal.title },
-      ]
-    : [
-        { label: 'Accueil', href: '/' },
-        { label: SECTION_LABEL[section], href: `/${section}/` },
-        { label: categoryLabel, href: `/${section}/${deal.category}/` },
-        { label: deal.title },
-      ];
+const separate = (SEPARATE_CATEGORIES as readonly Category[]).includes(deal.category);
+const crumbs = separate
+  ? [
+      { label: 'Accueil', href: '/' },
+      { label: categoryLabel, href: `/${deal.category}/` },
+      { label: deal.title },
+    ]
+  : [
+      { label: 'Accueil', href: '/' },
+      { label: SECTION_LABEL[section], href: `/${section}/` },
+      { label: categoryLabel, href: `/${section}/${deal.category}/` },
+      { label: deal.title },
+    ];
+const brandUrl = `/marques/${storeSlug(deal.storeName)}/`;
 
 const storeOverstates =
   deal.claimedPrice !== null &&
@@ -90,7 +95,7 @@ const productJsonLd = {
       {deal.imageUrl ? (
         <img
           class="media"
-          src={deal.imageUrl}
+          src={imageSrc(deal.imageUrl, { proxy: import.meta.env.PROD })}
           alt={deal.title}
           width="600"
           height="750"
@@ -102,7 +107,7 @@ const productJsonLd = {
       )}
       <div class="summary">
         <p class="store">
-          {deal.storeName} · {categoryLabel}
+          <a href={brandUrl}>{deal.storeName}</a> · {categoryLabel}
         </p>
         <h1>{deal.title}</h1>
         <p class="prices">
@@ -139,6 +144,9 @@ const productJsonLd = {
         <p class="checked">
           Prix relevé <time datetime={deal.observedAt}>{timeAgo(deal.observedAt)}</time>. Il peut
           avoir changé depuis.
+        </p>
+        <p class="brand-link">
+          <a href={brandUrl}>Toutes les promos {deal.storeName} →</a>
         </p>
       </div>
       {hasHistory ? (
@@ -252,6 +260,10 @@ const productJsonLd = {
   .checked {
     font-size: 0.875rem;
     color: var(--color-muted);
+  }
+  .brand-link {
+    font-size: 0.875rem;
+    font-weight: 600;
   }
   .why strong {
     color: var(--color-accent-strong);

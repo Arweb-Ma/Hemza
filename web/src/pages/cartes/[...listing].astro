@@ -1,0 +1,31 @@
+---
+/**
+ * The cards of a listing after its first ones, as a bare HTML fragment (no <head>): the listing
+ * page fetches it while the visitor scrolls (scripts/filters.ts). Not a page of its own: kept out
+ * of the sitemap and robots.txt.
+ */
+import type { GetStaticPaths } from 'astro';
+import DealCard from '@/components/DealCard.astro';
+import { LISTING } from '@/config/site';
+import { getDealFeed } from '@/lib/data';
+import { listedCards } from '@/lib/deals';
+import { listing, listingKeys } from '@/lib/listings';
+
+export const partial = true;
+
+export const getStaticPaths = (async () => {
+  const { deals } = await getDealFeed();
+  return listingKeys(deals)
+    .filter((key) => listedCards(listing(deals, key), LISTING.limit).length > LISTING.firstCards)
+    .map((key) => ({ params: { listing: key } }));
+}) satisfies GetStaticPaths;
+
+const { deals } = await getDealFeed();
+const rest = listedCards(listing(deals, Astro.params.listing!), LISTING.limit).slice(
+  LISTING.firstCards,
+);
+---
+
+{rest.map(({ deal, models, fromPrice }) => (
+  <DealCard deal={deal} models={models} fromPrice={fromPrice} />
+))}

@@ -18,7 +18,8 @@ async function load(): Promise<DealFeed> {
 
   if (url && key) {
     try {
-      const deals = await fetchLiveDeals({ url, key });
+      // Small shops (`boutique` tier) are still collected but no longer shown on the site.
+      const deals = (await fetchLiveDeals({ url, key })).filter((deal) => deal.tier === 'marque');
       if (deals.length > 0) {
         return {
           deals: dropDuplicates(deals),

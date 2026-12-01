@@ -1,0 +1,80 @@
+---
+import Breadcrumb from '@/components/Breadcrumb.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { getDealFeed } from '@/lib/data';
+import { brandsIn } from '@/lib/deals';
+import { pluralize } from '@/lib/format';
+import { breadcrumbJsonLd } from '@/lib/seo';
+
+const { deals } = await getDealFeed();
+const brands = brandsIn(deals);
+const crumbs = [{ label: 'Accueil', href: '/' }, { label: 'Marques' }];
+---
+
+<BaseLayout
+  title="Promos par marque au Maroc"
+  description={`Les vraies promos de ${brands.length} marques au Maroc (${brands
+    .slice(0, 6)
+    .map((brand) => brand.name)
+    .join(', ')}…), vérifiées avec l'historique des prix.`}
+  structuredData={[breadcrumbJsonLd(crumbs, Astro.site, Astro.url.pathname)]}
+>
+  <div class="container page">
+    <Breadcrumb items={crumbs} />
+    <h1 class="display">Promos par marque</h1>
+    <ul class="brands">
+      {brands.map((brand) => (
+        <li>
+          <a href={`/marques/${brand.slug}/`}>
+            <span class="name">{brand.name}</span>
+            <span class="meta">
+              {pluralize(brand.promos, 'promo')} · jusqu'à -{brand.bestDiscount}%
+            </span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+</BaseLayout>
+
+<style>
+  .page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+    padding-top: var(--space-5);
+  }
+  h1 {
+    font-size: var(--text-xl);
+  }
+  .brands {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+    gap: var(--space-3);
+    margin: 0;
+  }
+  .brands a {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    height: 100%;
+    padding: var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-card);
+    text-decoration: none;
+    transition: transform 0.15s ease;
+  }
+  .brands a:hover {
+    transform: translateY(-2px);
+  }
+  .name {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+  .meta {
+    font-size: var(--text-sm);
+    color: var(--color-muted);
+  }
+</style>

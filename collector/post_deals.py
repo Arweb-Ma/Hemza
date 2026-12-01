@@ -48,7 +48,7 @@ def link(d):
     if site:                                   # send people to our own page first
         return f"{site}/promo/{d['id']}/"
     tpl = d.get("affiliate_tpl")
-    return tpl.replace("{url}", requests.utils.quote(d["product_url"], safe="")) if tpl else d["product_url"] + "?utm_source=hemza"
+    return tpl.replace("{url}", requests.utils.quote(d["product_url"], safe="")) if tpl else d["product_url"] + "?utm_source=reeklam"
 
 GENDER_EMOJI = {"femme": "👗", "homme": "👔", "enfant": "🧸", "unisexe": "🛍️"}
 

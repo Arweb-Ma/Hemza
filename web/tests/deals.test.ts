@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  brandsIn,
   byScore,
   categoriesIn,
   collapseModels,
@@ -9,8 +10,11 @@ import {
   filterDeals,
   inSection,
   scoreLevel,
+  storeSlug,
 } from '@/lib/deals';
 import { buildDemoFeed } from '@/lib/demo';
+import { imageSrc, upstreamImageUrl } from '@/lib/images';
+import { HOME_LISTING, listing, listingKeys } from '@/lib/listings';
 import { formatMad, pluralize, timeAgo } from '@/lib/format';
 import { sparkline } from '@/lib/sparkline';
 import { fetchPromoRows, toDeal } from '@/lib/supabase';
@@ -72,10 +76,14 @@ describe('sections and categories', () => {
       4,
     ]);
   });
-  it('lists big brands by default and small shops only when asked', () => {
-    const mixed = [deal({ id: 1 }), deal({ id: 2, tier: 'boutique' })];
-    expect(filterDeals(mixed).map((d) => d.id)).toEqual([1]);
-    expect(filterDeals(mixed, { tier: 'boutique' }).map((d) => d.id)).toEqual([2]);
+  it('filters by shop and leaves out excluded categories', () => {
+    const mixed = [
+      deal({ id: 1, storeName: 'Zara' }),
+      deal({ id: 2, storeName: 'Beauty Success', category: 'parfums' }),
+      deal({ id: 3, storeName: 'Zara', category: 'parfums' }),
+    ];
+    expect(filterDeals(mixed, { store: 'Zara' }).map((d) => d.id)).toEqual([1, 3]);
+    expect(filterDeals(mixed, { exclude: ['parfums'] }).map((d) => d.id)).toEqual([1]);
   });
   it('returns present categories in display order', () => {
     expect(categoriesIn(deals)).toEqual(['robes', 'pulls', 'vestes']);
@@ -144,7 +152,7 @@ describe('database rows', () => {
     expect(toDeal({ ...row, store_tier: null }, [])!.tier).toBe('boutique');
     expect(parsed.verified).toBe(true);
     expect(parsed.alwaysOnSale).toBe(true);
-    expect(parsed.productUrl).toBe('https://example.ma/products/veste?utm_source=hemza');
+    expect(parsed.productUrl).toBe('https://example.ma/products/veste?utm_source=reeklam');
   });
   it('falls back to the store price while history is thin', () => {
     const parsed = toDeal(
@@ -280,5 +288,66 @@ describe('cards on a long page', () => {
   it('changes nothing when everything fits', () => {
     const listed = cards('Big', 5, 40);
     expect(pickForPage(listed, 20)).toEqual(listed);
+  });
+});
+
+describe('brands', () => {
+  it('turns shop names into URL slugs', () => {
+    expect(storeSlug('LC Waikiki')).toBe('lc-waikiki');
+    expect(storeSlug('Pull&Bear')).toBe('pull-and-bear');
+    expect(storeSlug('Beauty Success')).toBe('beauty-success');
+  });
+  it('counts promos per brand, most promos first', () => {
+    const deals = [
+      deal({ id: 1, storeName: 'Aldo', discountPct: 30 }),
+      deal({ id: 2, storeName: 'Zara', title: 'A', discountPct: 40 }),
+      deal({ id: 3, storeName: 'Zara', title: 'B', discountPct: 25 }),
+    ];
+    expect(brandsIn(deals)).toEqual([
+      { name: 'Zara', slug: 'zara', promos: 2, bestDiscount: 40 },
+      { name: 'Aldo', slug: 'aldo', promos: 1, bestDiscount: 30 },
+    ]);
+  });
+});
+
+describe('listings', () => {
+  const deals = [
+    deal({ id: 1, gender: 'femme', category: 'robes', storeName: 'Zara' }),
+    deal({ id: 2, gender: 'femme', category: 'parfums', storeName: 'Beauty Success' }),
+    deal({ id: 3, gender: 'homme', category: 'parfums', storeName: 'Zara' }),
+  ];
+  it('keeps perfumes off the home and section pages, on their own page', () => {
+    expect(listing(deals, HOME_LISTING).map((d) => d.id)).toEqual([1]);
+    expect(listing(deals, 'femme').map((d) => d.id)).toEqual([1]);
+    expect(listing(deals, 'parfums').map((d) => d.id)).toEqual([2, 3]);
+    expect(listingKeys(deals)).not.toContain('femme/parfums');
+  });
+  it('gives every brand its whole catalog, perfumes included', () => {
+    expect(listing(deals, 'marques/zara').map((d) => d.id)).toEqual([1, 3]);
+    expect(listing(deals, 'marques/beauty-success').map((d) => d.id)).toEqual([2]);
+    expect(listing(deals, 'marques/inconnue')).toEqual([]);
+  });
+});
+
+describe('image proxy', () => {
+  const photo = 'https://static.zara.net/assets/public/a/b.jpg?ts=1&w=563';
+  it('serves known shop photos from our own domain', () => {
+    expect(imageSrc(photo, { proxy: true })).toBe(`/img/?u=${encodeURIComponent(photo)}`);
+    expect(imageSrc(photo, { proxy: false })).toBe(photo);
+  });
+  it('links photos on unknown hosts directly', () => {
+    const other = 'https://images.example.com/a.jpg';
+    expect(imageSrc(other, { proxy: true })).toBe(other);
+  });
+  it('only fetches photos from the allowed hosts', () => {
+    const ask = (u: string) =>
+      upstreamImageUrl(new URL(`https://reeklam.ma/img/?u=${encodeURIComponent(u)}`));
+    expect(ask(photo)?.hostname).toBe('static.zara.net');
+    expect(ask('https://cdn.shopify.com/s/files/x.jpg')).not.toBeNull();
+    expect(ask('https://evil.example/x.jpg')).toBeNull();
+    expect(ask('https://zara.net.evil.example/x.jpg')).toBeNull();
+    expect(ask('https://user:pw@static.zara.net/x.jpg')).toBeNull();
+    expect(ask('javascript:alert(1)')).toBeNull();
+    expect(upstreamImageUrl(new URL('https://reeklam.ma/img/'))).toBeNull();
   });
 });

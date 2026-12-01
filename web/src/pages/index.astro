@@ -3,14 +3,14 @@ import DealListing from '@/components/DealListing.astro';
 import HowItWorks from '@/components/HowItWorks.astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { getDealFeed } from '@/lib/data';
-import { collapseModels, filterDeals } from '@/lib/deals';
+import { brandsIn, collapseModels } from '@/lib/deals';
+import { HOME_LISTING, listing } from '@/lib/listings';
 
 const { deals: allDeals, fakePromosFiltered, generatedAt } = await getDealFeed();
-const deals = filterDeals(allDeals);
-const storeCount = new Set(deals.map((deal) => deal.storeName)).size;
+const deals = listing(allDeals, HOME_LISTING);
 const stats = [
-  { value: collapseModels(deals).length, label: 'promos actives' },
-  { value: storeCount, label: 'marques suivies' },
+  { value: collapseModels(allDeals).length, label: 'promos actives' },
+  { value: brandsIn(allDeals).length, label: 'marques suivies' },
   ...(fakePromosFiltered === null
     ? []
     : [{ value: fakePromosFiltered, label: 'fausses promos écartées' }]),
@@ -37,7 +37,7 @@ const stats = [
         ))}
       </dl>
     </section>
-    <DealListing deals={deals} updatedAt={generatedAt} />
+    <DealListing deals={deals} listingKey={HOME_LISTING} updatedAt={generatedAt} />
     <HowItWorks />
   </div>
 </BaseLayout>

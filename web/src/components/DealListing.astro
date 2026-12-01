@@ -1,24 +1,29 @@
 ---
 import DealCard from './DealCard.astro';
 import FilterBar from './FilterBar.astro';
-import { collapseModels, pickForPage } from '@/lib/deals';
+import { LISTING } from '@/config/site';
+import { collapseModels, listedCards } from '@/lib/deals';
 import { pluralize, timeAgo } from '@/lib/format';
 import type { Deal } from '@/lib/types';
 
 interface Props {
+  /** The listing's deals: `listing(all, listingKey)` from lib/listings. */
   deals: Deal[];
+  /** Key in lib/listings: the rest of the cards is loaded from /cartes/<listingKey>/. */
+  listingKey: string;
   /** When the data was last refreshed (ISO). */
   updatedAt: string;
   heading?: string;
-  /** Most cards rendered on one page: beyond this the page gets too heavy for phones. */
-  limit?: number;
 }
-const { deals, updatedAt, heading = 'Promos du moment', limit = 600 } = Astro.props;
+const { deals, listingKey, updatedAt, heading = 'Promos du moment' } = Astro.props;
 // Models a shop sells under the same name share one card; the best-ranked come first.
-// When there are more cards than room, every brand keeps its share of the page.
+// When there are more cards than room, every brand keeps its share of the listing.
 const allListed = collapseModels(deals);
-const listed = pickForPage(allListed, limit);
+const listed = listedCards(deals, LISTING.limit);
 const hidden = allListed.length - listed.length;
+// Only the first cards are in the HTML; the others arrive while scrolling (scripts/filters.ts).
+const firstCards = listed.slice(0, LISTING.firstCards);
+const restUrl = listed.length > firstCards.length ? `/cartes/${listingKey}/` : undefined;
 const maxPrice = Math.max(
   500,
   Math.ceil(Math.max(0, ...deals.map((deal) => deal.price)) / 100) * 100,
@@ -46,11 +51,30 @@ const EAGER_IMAGES = 4;
       Mis à jour <time datetime={updatedAt}>{timeAgo(updatedAt)}</time>
     </span>
   </p>
-  <div class="grid" data-deal-grid>
-    {listed.map(({ deal, models, fromPrice }, index) => (
+  <div
+    class="grid"
+    data-deal-grid
+    data-rest={restUrl}
+    data-total={listed.length}
+    data-batch={LISTING.batch}
+  >
+    {firstCards.map(({ deal, models, fromPrice }, index) => (
       <DealCard deal={deal} models={models} fromPrice={fromPrice} priority={index < EAGER_IMAGES} />
     ))}
   </div>
+  <div class="more-cards" data-deal-more hidden>
+    <button type="button" class="button" data-deal-more-button>
+      Voir plus de promos
+    </button>
+  </div>
+  {restUrl && (
+    <noscript>
+      <p class="more">
+        {firstCards.length} promos affichées sur {listed.length}. Activez JavaScript pour voir les
+        suivantes, ou choisissez un rayon ou une catégorie.
+      </p>
+    </noscript>
+  )}
   {hidden > 0 && (
     <p class="more">
       {listed.length} promos sont affichées sur {allListed.length}, les meilleures de chaque marque.
@@ -82,6 +106,10 @@ const EAGER_IMAGES = 4;
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr));
     gap: var(--space-4);
+  }
+  .more-cards {
+    display: flex;
+    justify-content: center;
   }
   .more {
     text-align: center;

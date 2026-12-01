@@ -9,6 +9,8 @@ export const SITE = {
   locale: 'fr-MA',
   /** Public Telegram channel, shown as a button in the header. Set to null to hide it. */
   telegramUrl: 'https://t.me/reeklam_ma' as string | null,
+  /** Shown on the contact page. Set up the address in Cloudflare Email Routing. */
+  contactEmail: 'contact@reeklam.ma',
 };
 
 /**
@@ -52,3 +54,19 @@ export type Category = keyof typeof CATEGORY_LABEL;
 export const CATEGORIES = Object.keys(CATEGORY_LABEL) as Category[];
 
 export const isCategory = (value: string): value is Category => value in CATEGORY_LABEL;
+
+/** Categories with their own page (/parfums/), kept out of the home and section listings. */
+export const SEPARATE_CATEGORIES = ['parfums'] as const satisfies readonly Category[];
+
+/**
+ * Long listings load in steps: the first cards are in the page's HTML, the rest of the listing
+ * comes from /cartes/<listing>/ when the visitor scrolls (or filters), and is revealed in batches.
+ */
+export const LISTING = {
+  /** Cards in the page's own HTML. */
+  firstCards: 48,
+  /** Cards revealed each time the visitor nears the end of the list. */
+  batch: 48,
+  /** Most cards one listing holds: beyond this, visitors are sent to a section or a brand. */
+  limit: 600,
+};

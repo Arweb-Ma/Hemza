@@ -56,7 +56,7 @@ class PosterTest(unittest.TestCase):
         self.assertIn("Remise annoncée par la boutique", text)
 
     def test_links_go_to_the_site_when_it_is_live(self):
-        self.assertEqual(post_deals.link(DEAL), "https://t.ma/p?utm_source=hemza")
+        self.assertEqual(post_deals.link(DEAL), "https://t.ma/p?utm_source=reeklam")
         os.environ["SITE_URL"] = "https://reeklam.ma/"
         self.assertEqual(post_deals.link(DEAL), "https://reeklam.ma/promo/7/")
 

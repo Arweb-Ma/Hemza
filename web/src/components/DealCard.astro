@@ -2,6 +2,7 @@
 import GarmentArt from './GarmentArt.astro';
 import Sparkline from './Sparkline.astro';
 import { scoreLevel } from '@/lib/deals';
+import { imageSrc } from '@/lib/images';
 import { formatMad } from '@/lib/format';
 import type { Deal } from '@/lib/types';
 
@@ -41,8 +42,8 @@ const searchText = `${deal.title} ${deal.storeName}`.toLowerCase();
 >
   {deal.imageUrl ? (
     <img
-      src={deal.imageUrl}
-      alt=""
+      src={imageSrc(deal.imageUrl, { proxy: import.meta.env.PROD })}
+      alt={deal.title}
       width="400"
       height="500"
       loading={priority ? 'eager' : 'lazy'}

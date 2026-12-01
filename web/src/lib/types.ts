@@ -2,7 +2,7 @@ import type { Category } from '@/config/site';
 
 export type Gender = 'femme' | 'homme' | 'enfant' | 'unisexe';
 
-/** `marque`: big brands, on the main pages. `boutique`: small shops, in their own section. */
+/** `marque`: big brands, shown on the site. `boutique`: small shops, collected but not shown. */
 export type Tier = 'marque' | 'boutique';
 
 /** A verified price drop, ready to render. Prices are in Moroccan dirhams (MAD). */

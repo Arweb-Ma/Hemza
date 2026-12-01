@@ -1,0 +1,66 @@
+---
+import type { GetStaticPaths } from 'astro';
+import Breadcrumb from '@/components/Breadcrumb.astro';
+import DealListing from '@/components/DealListing.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { getDealFeed } from '@/lib/data';
+import { brandsIn, collapseModels } from '@/lib/deals';
+import { pluralize } from '@/lib/format';
+import { listing } from '@/lib/listings';
+import { breadcrumbJsonLd } from '@/lib/seo';
+
+/** One page per brand that currently has deals: /marques/zara/, /marques/lc-waikiki/ … */
+export const getStaticPaths = (async () => {
+  const { deals } = await getDealFeed();
+  return brandsIn(deals).map((brand) => ({ params: { brand: brand.slug }, props: { brand } }));
+}) satisfies GetStaticPaths;
+
+const { brand } = Astro.props;
+const key = `marques/${brand.slug}`;
+const { deals: allDeals, generatedAt } = await getDealFeed();
+const deals = listing(allDeals, key);
+const verified = collapseModels(deals.filter((deal) => deal.verified)).length;
+const crumbs = [
+  { label: 'Accueil', href: '/' },
+  { label: 'Marques', href: '/marques/' },
+  { label: brand.name },
+];
+---
+
+<BaseLayout
+  title={`Promos ${brand.name} au Maroc`}
+  description={`${pluralize(brand.promos, 'promo')} ${brand.name} au Maroc, jusqu'à -${brand.bestDiscount}%. Prix suivis plusieurs fois par jour, fausses promos filtrées.`}
+  structuredData={[breadcrumbJsonLd(crumbs, Astro.site, Astro.url.pathname)]}
+>
+  <div class="container page">
+    <Breadcrumb items={crumbs} />
+    <h1 class="display">Promos {brand.name} au Maroc</h1>
+    <p class="lead">
+      {pluralize(brand.promos, 'promo')} chez {brand.name} en ce moment, jusqu'à -
+      {brand.bestDiscount}%
+      {verified > 0 && <>, dont {verified} dont la baisse est vérifiée sur notre historique</>}.
+    </p>
+    <DealListing
+      deals={deals}
+      listingKey={key}
+      updatedAt={generatedAt}
+      heading={`Promos ${brand.name}`}
+    />
+  </div>
+</BaseLayout>
+
+<style>
+  .page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+    padding-top: var(--space-5);
+  }
+  h1 {
+    font-size: var(--text-xl);
+  }
+  .lead {
+    max-width: 60ch;
+    color: var(--color-muted);
+  }
+</style>

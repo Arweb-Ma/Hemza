@@ -12,14 +12,15 @@ import {
 } from '@/config/site';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { getDealFeed } from '@/lib/data';
-import { categoriesIn, filterDeals } from '@/lib/deals';
+import { categoriesIn } from '@/lib/deals';
+import { listing } from '@/lib/listings';
 import { breadcrumbJsonLd } from '@/lib/seo';
 
 /** One page per section/category pair that currently has deals. */
 export const getStaticPaths = (async () => {
   const { deals } = await getDealFeed();
   return SECTIONS.flatMap((section) =>
-    categoriesIn(filterDeals(deals, { section })).map((category) => ({
+    categoriesIn(listing(deals, section)).map((category) => ({
       params: { gender: section, category },
     })),
   );
@@ -31,8 +32,8 @@ const sectionLabel = SECTION_LABEL[section];
 const categoryLabel = CATEGORY_LABEL[category];
 
 const { deals: allDeals, generatedAt } = await getDealFeed();
-const sectionDeals = filterDeals(allDeals, { section });
-const deals = filterDeals(sectionDeals, { category });
+const sectionDeals = listing(allDeals, section);
+const deals = listing(allDeals, `${section}/${category}`);
 const crumbs = [
   { label: 'Accueil', href: '/' },
   { label: sectionLabel, href: `/${section}/` },
@@ -50,7 +51,12 @@ const heading = `${categoryLabel} ${sectionLabel.toLowerCase()} en promo`;
     <Breadcrumb items={crumbs} />
     <h1 class="display">{heading}</h1>
     <CategoryChips section={section} categories={categoriesIn(sectionDeals)} current={category} />
-    <DealListing deals={deals} updatedAt={generatedAt} heading={heading} />
+    <DealListing
+      deals={deals}
+      listingKey={`${section}/${category}`}
+      updatedAt={generatedAt}
+      heading={heading}
+    />
   </div>
 </BaseLayout>
 

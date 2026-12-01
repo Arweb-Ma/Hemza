@@ -3,28 +3,32 @@ import Breadcrumb from '@/components/Breadcrumb.astro';
 import DealListing from '@/components/DealListing.astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { getDealFeed } from '@/lib/data';
-import { filterDeals } from '@/lib/deals';
+import { listing } from '@/lib/listings';
 import { breadcrumbJsonLd } from '@/lib/seo';
 
 const { deals: allDeals, generatedAt } = await getDealFeed();
-const deals = filterDeals(allDeals, { tier: 'boutique' });
-const crumbs = [{ label: 'Accueil', href: '/' }, { label: 'Boutiques' }];
+const deals = listing(allDeals, 'parfums');
+const crumbs = [{ label: 'Accueil', href: '/' }, { label: 'Parfums' }];
 ---
 
 <BaseLayout
-  title="Promos des boutiques marocaines"
-  description="Les promos des petites boutiques de mode marocaines en ligne, avec l'historique des prix et les fausses promos filtrées."
+  title="Parfums en promo au Maroc"
+  description="Les vraies baisses de prix sur les parfums femme et homme au Maroc : historique des prix sur 30 jours et fausses promos filtrées."
   structuredData={[breadcrumbJsonLd(crumbs, Astro.site, Astro.url.pathname)]}
 >
   <div class="container page">
     <Breadcrumb items={crumbs} />
-    <h1 class="display">Promos des boutiques</h1>
+    <h1 class="display">Parfums en promo</h1>
     <p class="lead">
-      Les petites boutiques de mode marocaines en ligne. Beaucoup affichent une partie de leur
-      catalogue en promo en permanence : cochez « Baisses vérifiées uniquement » pour ne garder que
-      les prix qui ont vraiment baissé.
+      Parfums, eaux de toilette et eaux de parfum vendus au Maroc. Comme pour la mode, on compare le
+      prix du jour à notre historique, pas au prix barré de la boutique.
     </p>
-    <DealListing deals={deals} updatedAt={generatedAt} heading="Promos des boutiques" />
+    <DealListing
+      deals={deals}
+      listingKey="parfums"
+      updatedAt={generatedAt}
+      heading="Parfums en promo"
+    />
   </div>
 </BaseLayout>
 

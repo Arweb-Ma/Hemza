@@ -91,7 +91,7 @@ function outboundUrl(row: DealRow): string | null {
   if (row.affiliate_tpl)
     return safeUrl(row.affiliate_tpl.replace('{url}', encodeURIComponent(product)));
   const url = new URL(product);
-  url.searchParams.set('utm_source', 'hemza');
+  url.searchParams.set('utm_source', 'reeklam');
   return url.toString();
 }
 

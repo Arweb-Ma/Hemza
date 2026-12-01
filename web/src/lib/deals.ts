@@ -1,5 +1,5 @@
 import { CATEGORIES, type Category, type Section } from '@/config/site';
-import type { Deal, Tier } from './types';
+import type { Deal } from './types';
 
 /** Mirrors the `score` column of the `deals` view in db/schema.sql. */
 export function computeScore(discountPct: number, lowest90d: boolean): number {
@@ -16,21 +16,61 @@ export function inSection(deal: Deal, section: Section): boolean {
   return deal.gender === 'unisexe' && section !== 'enfant';
 }
 
-/** Listings show big brands unless asked for the small shops (`tier: 'boutique'`). */
+/** Keeps the deals of one section, category and/or shop. `exclude` drops whole categories. */
 export function filterDeals(
   deals: readonly Deal[],
   {
     section,
     category,
-    tier = 'marque',
-  }: { section?: Section; category?: Category; tier?: Tier } = {},
+    store,
+    exclude = [],
+  }: { section?: Section; category?: Category; store?: string; exclude?: readonly Category[] } = {},
 ): Deal[] {
   return deals.filter(
     (deal) =>
-      deal.tier === tier &&
       (!section || inSection(deal, section)) &&
-      (!category || deal.category === category),
+      (!category || deal.category === category) &&
+      (!store || deal.storeName === store) &&
+      !exclude.includes(deal.category),
   );
+}
+
+/** URL slug of a shop name: "LC Waikiki" → "lc-waikiki", "Pull&Bear" → "pull-and-bear". */
+export function storeSlug(name: string): string {
+  return name
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+    .replace(/&/g, ' and ')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+
+export interface Brand {
+  name: string;
+  slug: string;
+  /** Cards on the brand page (models sharing a name count once). */
+  promos: number;
+  /** Best discount among them, in percent. */
+  bestDiscount: number;
+}
+
+/** Shops that have deals, most promos first. */
+export function brandsIn(deals: readonly Deal[]): Brand[] {
+  const byStore = new Map<string, Deal[]>();
+  for (const deal of deals) {
+    const list = byStore.get(deal.storeName) ?? [];
+    list.push(deal);
+    byStore.set(deal.storeName, list);
+  }
+  return [...byStore.entries()]
+    .map(([name, list]) => ({
+      name,
+      slug: storeSlug(name),
+      promos: collapseModels(list).length,
+      bestDiscount: Math.max(...list.map((deal) => deal.discountPct)),
+    }))
+    .sort((a, b) => b.promos - a.promos || a.name.localeCompare(b.name, 'fr'));
 }
 
 /** Categories that have at least one deal, in display order. */
@@ -138,3 +178,7 @@ export function pickForPage(listed: readonly ListedDeal[], limit: number): Liste
   }
   return listed.filter((card) => chosen.has(card));
 }
+
+/** The cards a listing shows, in order: models grouped, then capped at `limit` (see pickForPage). */
+export const listedCards = (deals: readonly Deal[], limit: number): ListedDeal[] =>
+  pickForPage(collapseModels(deals), limit);
